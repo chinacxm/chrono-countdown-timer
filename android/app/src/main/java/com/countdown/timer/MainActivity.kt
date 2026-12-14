@@ -222,14 +222,15 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
                         break
                     }
                 }
-                if (best != null) {
-                    val nowMs = System.currentTimeMillis().toDouble() + best.offsetMs
+                val chosen = best
+                if (chosen != null) {
+                    val nowMs = System.currentTimeMillis().toDouble() + chosen.offsetMs
                     return JSONObject().apply {
-                        put("host", best.host)
-                        put("label", "自定义 NTP (${best.host})")
+                        put("host", chosen.host)
+                        put("label", "自定义 NTP (${chosen.host})")
                         put("source", "sntp")
-                        put("offset_ms", (best.offsetMs * 100.0).roundToLong() / 100.0)
-                        put("rtt_ms", (best.rttMs * 100.0).roundToLong() / 100.0)
+                        put("offset_ms", (chosen.offsetMs * 100.0).roundToLong() / 100.0)
+                        put("rtt_ms", (chosen.rttMs * 100.0).roundToLong() / 100.0)
                         put("server_now_ms", (nowMs * 100.0).roundToLong() / 100.0)
                     }
                 }
@@ -276,14 +277,15 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
                     break
                 }
             }
-            if (best != null) {
-                val nowMs = System.currentTimeMillis().toDouble() + best.offsetMs
+            val chosen = best
+            if (chosen != null) {
+                val nowMs = System.currentTimeMillis().toDouble() + chosen.offsetMs
                 return JSONObject().apply {
-                    put("host", best.host)
+                    put("host", chosen.host)
                     put("label", label)
                     put("source", "sntp")
-                    put("offset_ms", (best.offsetMs * 100.0).roundToLong() / 100.0)
-                    put("rtt_ms", (best.rttMs * 100.0).roundToLong() / 100.0)
+                    put("offset_ms", (chosen.offsetMs * 100.0).roundToLong() / 100.0)
+                    put("rtt_ms", (chosen.rttMs * 100.0).roundToLong() / 100.0)
                     put("server_now_ms", (nowMs * 100.0).roundToLong() / 100.0)
                 }
             }
