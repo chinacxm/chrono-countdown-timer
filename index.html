@@ -1,0 +1,2008 @@
+<!DOCTYPE html>
+<html class="dark" lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#0a0e17" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <link rel="manifest" href="./manifest.json" />
+  <title>CHRONO // 高精度网络对时 · 开售倒计时</title>
+  <style>
+    /* Stitch CHRONO Design System Tokens (Zero external CDN dependency) */
+    :root {
+      --ms-accent: #38bdf8;
+      --surface-lowest: #0a0e17;
+      --surface: #0f131d;
+      --surface-low: #171c25;
+      --surface-container: #1b2029;
+      --surface-high: #262a34;
+      --surface-highest: #31353f;
+      --outline-variant: #3e484f;
+      --outline: #87929a;
+
+      --on-surface: #dfe2f0;
+      --on-surface-variant: #bdc8d1;
+
+      --primary: #8ed5ff;
+      --primary-container: #38bdf8;
+      --on-primary-container: #00354a;
+
+      --secondary: #4ae176;
+      --secondary-container: #00b954;
+      --on-secondary: #003915;
+
+      --tertiary: #ffc176;
+      --tertiary-container: #f1a02b;
+
+      --error: #ffb4ab;
+      --error-container: #93000a;
+
+      --mono: "JetBrains Mono", "Cascadia Mono", "Consolas", "SF Mono", ui-monospace, monospace;
+      --sans: "Inter", "Microsoft YaHei UI", "PingFang SC", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background-color: var(--surface-lowest);
+      color: var(--on-surface);
+      font-family: var(--sans);
+      font-size: 14px;
+      line-height: 1.45;
+      display: flex;
+      flex-direction: column;
+      -webkit-font-smoothing: antialiased;
+      transition: box-shadow 0.15s ease, background-color 0.15s ease;
+    }
+
+    body.flash-warn {
+      box-shadow: inset 0 0 0 6px var(--tertiary);
+    }
+    body.flash-danger {
+      box-shadow: inset 0 0 0 8px #ef4444;
+      background-color: #1f0a0e;
+    }
+    body.flash-go {
+      box-shadow: inset 0 0 0 10px var(--secondary);
+      background-color: #071e13;
+    }
+
+    /* Compact HUD mode */
+    body.compact-mode .hide-in-compact {
+      display: none !important;
+    }
+    body.compact-mode main {
+      max-width: 460px;
+      padding: 10px;
+      gap: 10px;
+    }
+    body.compact-mode .hero-grid {
+      grid-template-columns: 1fr;
+    }
+    body.compact-mode .display-xl {
+      font-size: clamp(2.1rem, 11vw, 3rem);
+    }
+
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+    .glow-cyan {
+      box-shadow: 0 0 12px rgba(56, 189, 248, 0.28);
+    }
+    .glow-emerald {
+      box-shadow: 0 0 12px rgba(74, 225, 118, 0.28);
+    }
+    .glow-amber {
+      box-shadow: 0 0 12px rgba(255, 193, 118, 0.3);
+    }
+    .glow-red {
+      box-shadow: 0 0 14px rgba(239, 68, 68, 0.35);
+    }
+
+    @keyframes pulse-dot {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.45; transform: scale(0.85); }
+    }
+    .animate-pulse-dot {
+      animation: pulse-dot 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+    }
+
+    /* Sticky TopNavBar (CHRONO // 精密授时终端) */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      width: 100%;
+      background: rgba(23, 28, 37, 0.94);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--outline-variant);
+    }
+    .topbar-inner {
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 10px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .brand-link {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 16px;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+      color: var(--on-surface);
+      text-decoration: none;
+    }
+    .brand-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 999px;
+      background: var(--primary-container);
+      box-shadow: 0 0 12px rgba(56, 189, 248, 0.45);
+      flex-shrink: 0;
+    }
+    .brand-dot.online {
+      background: var(--secondary);
+      box-shadow: 0 0 12px rgba(74, 225, 118, 0.45);
+    }
+    .brand-dot.offline {
+      background: var(--tertiary);
+      box-shadow: 0 0 12px rgba(255, 193, 118, 0.45);
+    }
+
+    .topbar-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    /* Main Workspace */
+    main {
+      flex: 1;
+      width: 100%;
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 16px 18px 36px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    /* Status & Quick Controls Strip */
+    .workspace-strip {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      background: var(--surface-low);
+      border: 1px solid var(--outline-variant);
+      border-radius: 12px;
+      padding: 10px 16px;
+    }
+    .workspace-title {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 16px;
+      font-weight: 600;
+      margin: 0;
+    }
+
+    /* Buttons & Pills */
+    button {
+      appearance: none;
+      font-family: inherit;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      border-radius: 999px;
+      font-size: 12.5px;
+      font-weight: 500;
+      padding: 6px 13px;
+      border: 1px solid var(--outline-variant);
+      background: var(--surface-container);
+      color: var(--on-surface);
+      transition: background-color 0.14s ease, border-color 0.14s ease, transform 0.08s ease, opacity 0.14s ease;
+    }
+    button:hover {
+      background: var(--surface-high);
+      border-color: var(--outline);
+    }
+    button:active {
+      transform: scale(0.96);
+    }
+    button.btn-primary {
+      background: var(--primary-container);
+      border-color: var(--primary-container);
+      color: var(--on-primary-container);
+      font-weight: 700;
+    }
+    button.btn-primary:hover {
+      opacity: 0.92;
+      background: var(--primary-container);
+      border-color: var(--primary);
+    }
+    button.btn-success {
+      border-color: var(--secondary);
+      color: var(--secondary);
+      background: rgba(74, 225, 118, 0.1);
+    }
+    button.btn-danger {
+      background: var(--error-container);
+      border-color: #ef4444;
+      color: #ffdad6;
+      font-weight: 600;
+    }
+    button.btn-lg {
+      padding: 10px 22px;
+      font-size: 13.5px;
+    }
+    button.btn-mono {
+      font-family: var(--mono);
+      font-size: 12px;
+      padding: 5px 10px;
+    }
+
+    .icon {
+      width: 15px;
+      height: 15px;
+      flex-shrink: 0;
+      stroke: currentColor;
+      fill: none;
+      stroke-width: 2;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+
+    /* Hero 2-Column Grid */
+    .hero-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 14px;
+    }
+    @media (min-width: 900px) {
+      body:not(.compact-mode) .hero-grid {
+        grid-template-columns: 1fr 1fr;
+      }
+    }
+
+    .card {
+      background: var(--surface-low);
+      border: 1px solid var(--outline-variant);
+      border-radius: 12px;
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 16px;
+      position: relative;
+      overflow: hidden;
+    }
+    .card-accent-line {
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 2px;
+      background: var(--primary-container);
+      opacity: 0.75;
+    }
+    .card-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid var(--outline-variant);
+    }
+    .card-label {
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--on-surface-variant);
+      letter-spacing: 0.02em;
+    }
+
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 3px 10px;
+      border-radius: 6px;
+      background: var(--surface-container);
+      border: 1px solid var(--outline-variant);
+      font-size: 11.5px;
+      font-weight: 500;
+      color: var(--primary);
+      font-family: var(--mono);
+    }
+    .status-pill.ok {
+      color: var(--secondary);
+      border-color: rgba(74, 225, 118, 0.35);
+    }
+    .status-pill.warn {
+      color: var(--tertiary);
+      border-color: rgba(255, 193, 118, 0.35);
+    }
+
+    /* Big Monospace Digits */
+    .clock-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 8px;
+      margin: 10px 0;
+    }
+    .display-xl {
+      font-family: var(--mono);
+      font-size: clamp(2.4rem, 5.5vw, 3.8rem);
+      font-weight: 700;
+      line-height: 1.05;
+      letter-spacing: -0.03em;
+      color: var(--on-surface);
+    }
+    .display-xl .ms {
+      color: var(--ms-accent);
+    }
+    .display-xl.state-soon, .display-xl.state-soon .ms {
+      color: var(--tertiary);
+    }
+    .display-xl.state-urgent, .display-xl.state-urgent .ms {
+      color: #f87171;
+    }
+    .display-xl.state-go, .display-xl.state-go .ms {
+      color: var(--secondary);
+    }
+
+    .date-mono {
+      font-family: var(--mono);
+      font-size: 13.5px;
+      color: var(--on-surface-variant);
+    }
+
+    /* 3 Telemetry Stat Boxes */
+    .stat-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+    }
+    .stat-box {
+      background: var(--surface-container);
+      border: 1px solid var(--outline-variant);
+      border-radius: 8px;
+      padding: 10px 12px;
+    }
+    .stat-k {
+      font-size: 11px;
+      color: var(--on-surface-variant);
+      margin-bottom: 4px;
+    }
+    .stat-v {
+      font-family: var(--mono);
+      font-size: clamp(14px, 2.2vw, 18px);
+      font-weight: 600;
+      color: var(--on-surface);
+    }
+    .stat-v.amber { color: var(--tertiary); }
+    .stat-v.emerald { color: var(--secondary); }
+
+    /* Controls Footer inside Left Card */
+    .controls-section {
+      padding-top: 12px;
+      border-top: 1px solid var(--outline-variant);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .controls-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    select, input[type="text"], input[type="number"], input[type="datetime-local"] {
+      background: var(--surface-lowest);
+      color: var(--on-surface);
+      border: 1px solid var(--outline-variant);
+      border-radius: 8px;
+      padding: 7px 11px;
+      font-size: 13px;
+      font-family: inherit;
+      outline: none;
+      width: 100%;
+    }
+    select:focus, input:focus {
+      border-color: var(--primary-container);
+      box-shadow: 0 0 0 1px var(--primary-container);
+    }
+    .source-select-wrap {
+      flex: 1;
+      min-width: 185px;
+    }
+
+    /* Segmented Precision Toggle */
+    .seg-group {
+      display: inline-flex;
+      align-items: center;
+      background: var(--surface-lowest);
+      border: 1px solid var(--outline-variant);
+      border-radius: 999px;
+      padding: 3px;
+      gap: 2px;
+    }
+    .seg-group button {
+      border: none;
+      background: transparent;
+      color: var(--on-surface-variant);
+      font-family: var(--mono);
+      font-size: 12px;
+      padding: 4px 10px;
+      border-radius: 999px;
+    }
+    .seg-group button.active {
+      background: var(--primary-container);
+      color: var(--on-primary-container);
+      font-weight: 700;
+    }
+
+    /* Countdown Card Centerpiece */
+    .cd-center {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 8px 0;
+      gap: 12px;
+    }
+    .task-title-row {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+    }
+    .task-title-row h2 {
+      margin: 0;
+      font-size: 17px;
+      font-weight: 600;
+      color: var(--on-surface);
+    }
+    .progress-track {
+      width: 100%;
+      max-width: 420px;
+      height: 7px;
+      background: var(--surface-lowest);
+      border: 1px solid var(--outline-variant);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: var(--primary-container);
+      transition: width 0.2s linear, background-color 0.2s ease;
+    }
+    .progress-fill.warn { background: var(--tertiary); }
+    .progress-fill.urgent { background: #ef4444; }
+    .progress-fill.go { background: var(--secondary); }
+
+    .status-hint {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      font-size: 12.5px;
+      color: var(--on-surface-variant);
+      min-height: 20px;
+    }
+    .cta-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+    }
+
+    /* Config Form Grid */
+    .form-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 12px;
+    }
+    @media (min-width: 720px) {
+      .form-grid {
+        grid-template-columns: 5fr 5fr 2fr;
+      }
+    }
+    .field label {
+      display: block;
+      font-size: 12px;
+      color: var(--on-surface-variant);
+      margin-bottom: 6px;
+      font-weight: 500;
+    }
+    .field input {
+      padding: 9px 12px;
+      font-size: 13.5px;
+    }
+    .field input.mono {
+      font-family: var(--mono);
+    }
+
+    .preset-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+    .preset-row .save-btn {
+      margin-left: auto;
+    }
+
+    /* 4 Toggle Cards */
+    .toggle-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 10px;
+    }
+    .toggle-card {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 11px 13px;
+      border-radius: 8px;
+      background: var(--surface-container);
+      border: 1px solid var(--outline-variant);
+      cursor: pointer;
+      user-select: none;
+      transition: background-color 0.14s ease;
+    }
+    .toggle-card:hover {
+      background: var(--surface-high);
+    }
+    .toggle-left {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 13px;
+    }
+    .toggle-left .icon {
+      color: var(--primary);
+    }
+    .toggle-card input[type="checkbox"] {
+      width: 16px;
+      height: 16px;
+      accent-color: var(--primary-container);
+      margin: 0;
+    }
+
+    /* Emerald LAN Banner */
+    .lan-banner {
+      display: none;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 10px 14px;
+      border-radius: 8px;
+      background: var(--surface-container);
+      border: 1px solid rgba(74, 225, 118, 0.32);
+      font-size: 12.5px;
+    }
+    .lan-banner-left {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .lan-urls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .lan-banner code {
+      font-family: var(--mono);
+      font-size: 13px;
+      color: var(--secondary);
+      background: rgba(10, 14, 23, 0.65);
+      padding: 2px 8px;
+      border-radius: 6px;
+      user-select: all;
+    }
+
+    /* Saved Tasks List */
+    .task-list {
+      display: flex;
+      flex-direction: column;
+    }
+    .task-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 12px 0;
+      border-bottom: 1px solid rgba(62, 72, 79, 0.55);
+    }
+    .task-row:last-child {
+      border-bottom: none;
+      padding-bottom: 2px;
+    }
+    .task-info {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-width: 0;
+    }
+    .task-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 999px;
+      background: var(--outline-variant);
+      flex-shrink: 0;
+    }
+    .task-row.active .task-dot {
+      background: var(--primary-container);
+      box-shadow: 0 0 10px rgba(56, 189, 248, 0.45);
+    }
+    .task-name-wrap {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .task-name {
+      font-weight: 500;
+      font-size: 14px;
+    }
+    .active-tag {
+      font-size: 11px;
+      padding: 1px 7px;
+      border-radius: 4px;
+      background: var(--surface-container);
+      border: 1px solid rgba(56, 189, 248, 0.4);
+      color: var(--primary);
+    }
+    .task-time {
+      font-family: var(--mono);
+      font-size: 12.5px;
+      color: var(--on-surface-variant);
+      margin-top: 2px;
+    }
+    .task-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .btn-del:hover {
+      color: var(--error);
+      border-color: rgba(255, 180, 171, 0.5);
+    }
+
+    .color-dots {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .color-dot {
+      width: 16px;
+      height: 16px;
+      border-radius: 999px;
+      padding: 0;
+      border: 2px solid transparent;
+    }
+    .color-dot.active {
+      border-color: #ffffff;
+      transform: scale(1.12);
+    }
+    .custom-src-row {
+      display: flex;
+      gap: 6px;
+      align-items: center;
+    }
+    .custom-src-row input {
+      flex: 1;
+      padding: 6px 10px;
+      font-size: 12px;
+      font-family: var(--mono);
+    }
+    details.sync-history {
+      background: var(--surface-container);
+      border: 1px solid var(--outline-variant);
+      border-radius: 8px;
+      padding: 7px 11px;
+      font-size: 11.5px;
+    }
+    details.sync-history summary {
+      cursor: pointer;
+      color: var(--on-surface-variant);
+      user-select: none;
+      font-weight: 500;
+    }
+    .sync-log-list {
+      margin-top: 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      font-family: var(--mono);
+      font-size: 11px;
+      max-height: 130px;
+      overflow-y: auto;
+    }
+    .sync-log-row {
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+      color: var(--on-surface-variant);
+      border-top: 1px solid rgba(62, 72, 79, 0.45);
+      padding-top: 4px;
+    }
+
+    /* Android PiP ultra-compact mode */
+    body.pip-android-mode header,
+    body.pip-android-mode .workspace-strip,
+    body.pip-android-mode .hide-in-compact,
+    body.pip-android-mode .controls-section,
+    body.pip-android-mode .stat-grid,
+    body.pip-android-mode .card-header {
+      display: none !important;
+    }
+    body.pip-android-mode main {
+      padding: 6px;
+      gap: 6px;
+    }
+    body.pip-android-mode .card {
+      padding: 8px 10px;
+      gap: 4px;
+    }
+    body.pip-android-mode .display-xl {
+      font-size: 1.75rem;
+    }
+
+    footer {
+      text-align: center;
+      font-size: 11.5px;
+      color: var(--outline);
+      padding: 6px 12px 18px;
+    }
+  </style>
+</head>
+<body>
+  <!-- Sticky TopNavBar (Stitch CHRONO // 精密授时终端) -->
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="brand-link" href="#" onclick="return false;">
+        <span id="topDot" class="brand-dot"></span>
+        <span>CHRONO // 精密授时终端</span>
+      </a>
+      <div class="topbar-actions">
+        <button id="btnTopSync" class="btn-primary" type="button">
+          <svg class="icon" viewBox="0 0 24 24"><path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path d="M16 16h5v5"/></svg>
+          <span>立即校准</span>
+        </button>
+        <button id="btnPipFloat" class="btn-success" type="button" title="弹出真正始终置顶的系统级悬浮小窗">
+          <svg class="icon" viewBox="0 0 24 24"><rect x="2" y="3" width="20" height="14" rx="2"/><rect x="11" y="9" width="9" height="6" rx="1"/></svg>
+          <span>置顶悬浮窗</span>
+        </button>
+        <button id="btnCompact" type="button">
+          <svg class="icon" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><rect x="11" y="11" width="8" height="8" rx="1"/></svg>
+          <span>精简视图</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <!-- 1. Workspace Status & Quick Controls -->
+    <section class="workspace-strip">
+      <div class="workspace-title">
+        <span id="syncDot" class="brand-dot offline animate-pulse-dot"></span>
+        <span>高精度网络对时 · 开售倒计时</span>
+      </div>
+      <div class="topbar-actions">
+        <button id="btnUnlockAudio" type="button">
+          <svg class="icon" style="color:var(--primary)" viewBox="0 0 24 24"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>
+          <span>测试声音/震动</span>
+        </button>
+        <button id="btnWakeLock" type="button">
+          <span>防息屏: 关</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- 2. Main 2-Column Hero Grid -->
+    <section class="hero-grid">
+      <!-- Left Card: Network Clock & Telemetry -->
+      <div class="card">
+        <div>
+          <div class="card-header">
+            <span class="card-label">标准网络时间（单调时钟稳频）</span>
+            <span id="syncBadge" class="status-pill warn">正在对时...</span>
+          </div>
+
+          <div class="clock-row">
+            <div id="netClock" class="display-xl tabular-nums">--:--:--<span class="ms">.--</span></div>
+            <div id="netDate" class="date-mono tabular-nums">----/--/--</div>
+          </div>
+
+          <div class="stat-grid">
+            <div class="stat-box">
+              <div class="stat-k">本机实时偏差</div>
+              <div id="metricOffset" class="stat-v amber tabular-nums">-- ms</div>
+            </div>
+            <div class="stat-box">
+              <div class="stat-k">网络往返 RTT</div>
+              <div id="metricRtt" class="stat-v emerald tabular-nums">-- ms</div>
+            </div>
+            <div class="stat-box">
+              <div class="stat-k">手动微调</div>
+              <div id="metricManual" class="stat-v tabular-nums">0 ms</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="controls-section hide-in-compact">
+          <div class="controls-row">
+            <div class="source-select-wrap">
+              <select id="selectSource" aria-label="授时源选择">
+                <option value="auto">自动择优 (NTP → HTTP)</option>
+                <option value="aliyun">阿里云 NTP (ntp.aliyun.com)</option>
+                <option value="tencent">腾讯云 NTP (ntp.tencent.com)</option>
+                <option value="pool">中国 NTP Pool (cn.pool.ntp.org)</option>
+                <option value="windows">Windows NTP (time.windows.com)</option>
+                <option value="http">HTTP 网络授时（防UDP拦截）</option>
+                <option value="system">本机系统时钟（无校准）</option>
+              </select>
+            </div>
+            <div id="precisionGroup" class="seg-group" role="group" aria-label="显示精度">
+              <button type="button" data-prec="100">0.1s</button>
+              <button type="button" data-prec="10" class="active">0.01s</button>
+              <button type="button" data-prec="1">0.001s</button>
+            </div>
+          </div>
+
+          <div class="controls-row">
+            <button id="btnSyncNow" class="btn-primary glow-cyan" type="button">
+              <svg class="icon" viewBox="0 0 24 24"><path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path d="M16 16h5v5"/></svg>
+              <span>立即对时</span>
+            </button>
+            <div style="display:flex;flex-wrap:wrap;gap:6px;">
+              <button class="btn-mono nudge" data-delta="-100" type="button">-100ms</button>
+              <button class="btn-mono nudge" data-delta="-20" type="button">-20ms</button>
+              <button class="btn-mono nudge" data-delta="0" type="button">归零</button>
+              <button class="btn-mono nudge" data-delta="20" type="button">+20ms</button>
+              <button class="btn-mono nudge" data-delta="100" type="button">+100ms</button>
+            </div>
+          </div>
+
+          <div class="controls-row">
+            <div class="custom-src-row" style="flex:1;min-width:210px;">
+              <input id="inputCustomSource" type="text" placeholder="添加自定义 NTP 域名或 https://目标网址" />
+              <button id="btnAddCustomSource" type="button" style="white-space:nowrap;">+ 添加源</button>
+            </div>
+            <div class="color-dots" id="msColorGroup" title="小数位高亮色">
+              <span style="font-size:11px;color:var(--on-surface-variant);">小数色:</span>
+              <button type="button" class="color-dot active" data-color="#38bdf8" style="background:#38bdf8;" aria-label="青色"></button>
+              <button type="button" class="color-dot" data-color="#ef4444" style="background:#ef4444;" aria-label="暗红"></button>
+              <button type="button" class="color-dot" data-color="#4ae176" style="background:#4ae176;" aria-label="翠绿"></button>
+              <button type="button" class="color-dot" data-color="#ffc176" style="background:#ffc176;" aria-label="琥珀"></button>
+            </div>
+          </div>
+
+          <details class="sync-history">
+            <summary id="syncHistorySummary">对时历史记录（0 条）</summary>
+            <div id="syncLogList" class="sync-log-list"></div>
+          </details>
+        </div>
+      </div>
+
+      <!-- Right Card: Primary Countdown Focus -->
+      <div class="card">
+        <div class="card-accent-line"></div>
+        <div>
+          <div class="card-header">
+            <span class="card-label">距离开售倒计时</span>
+            <span id="targetBadge" class="status-pill tabular-nums">未设置目标</span>
+          </div>
+
+          <div class="cd-center">
+            <div class="task-title-row">
+              <span class="brand-dot" style="width:7px;height:7px;"></span>
+              <h2 id="activeTaskName">请先设置开售时间</h2>
+            </div>
+
+            <div id="countdownDigits" class="display-xl tabular-nums">00:00:00<span class="ms">.00</span></div>
+
+            <div class="progress-track">
+              <div id="cdProgressBar" class="progress-fill glow-cyan"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="controls-section">
+          <div class="status-hint">
+            <span class="brand-dot online" style="width:6px;height:6px;box-shadow:none;"></span>
+            <span id="statusLine">提示：请先点上方「测试声音/震动」以解除浏览器自动播放限制</span>
+          </div>
+          <div class="cta-row">
+            <button id="btnStartPause" class="btn-primary btn-lg glow-cyan" type="button">
+              <svg class="icon" viewBox="0 0 24 24"><polygon points="6 3 20 12 6 21 6 3"/></svg>
+              <span>开始监控提醒</span>
+            </button>
+            <button id="btnQuickTest15" class="btn-lg" type="button">
+              <svg class="icon" style="color:var(--primary)" viewBox="0 0 24 24"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2 2"/><path d="M5 3 2 6"/><path d="m22 6-3-3"/><path d="M10 2h4"/></svg>
+              <span>15秒模拟测试</span>
+            </button>
+            <button id="btnStopAlarm" class="btn-danger btn-lg" type="button" style="display:none;">
+              <span>停止提示</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. Task Configuration Card -->
+    <section class="card hide-in-compact">
+      <div class="card-header">
+        <span class="card-label">开售任务参数配置</span>
+        <span style="font-size:11.5px;color:var(--primary);font-weight:500;">毫秒级精度预设</span>
+      </div>
+
+      <div class="form-grid">
+        <div class="field">
+          <label for="inputName">场次 / 任务名称</label>
+          <input id="inputName" type="text" placeholder="例如：周六演唱会门票开售" />
+        </div>
+        <div class="field">
+          <label for="inputDateTime">开售日期与时间（精确到秒）</label>
+          <input id="inputDateTime" class="mono tabular-nums" type="datetime-local" step="1" />
+        </div>
+        <div class="field">
+          <label for="inputMs">毫秒 0-999</label>
+          <input id="inputMs" class="mono tabular-nums" type="number" min="0" max="999" value="0" />
+        </div>
+      </div>
+
+      <div class="preset-row">
+        <span style="font-size:11.5px;color:var(--on-surface-variant);">快捷预设:</span>
+        <button id="chipNextHour" type="button">下一个整点</button>
+        <button id="chipToday12" type="button">今天 12:00</button>
+        <button id="chipToday20" type="button">今天 20:00</button>
+        <button id="chipTomorrow10" type="button">明天 10:00</button>
+        <button id="btnApplyTask" class="btn-primary save-btn" type="button">设为当前并保存</button>
+      </div>
+
+      <div class="toggle-grid">
+        <label class="toggle-card">
+          <span class="toggle-left">
+            <svg class="icon" viewBox="0 0 24 24"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>
+            <span>节拍提示音</span>
+          </span>
+          <input type="checkbox" id="optBeep" checked />
+        </label>
+        <label class="toggle-card">
+          <span class="toggle-left">
+            <svg class="icon" viewBox="0 0 24 24"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>
+            <span>中文语音播报</span>
+          </span>
+          <input type="checkbox" id="optVoice" checked />
+        </label>
+        <label class="toggle-card">
+          <span class="toggle-left">
+            <svg class="icon" viewBox="0 0 24 24"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+            <span>屏幕闪烁高亮</span>
+          </span>
+          <input type="checkbox" id="optFlash" checked />
+        </label>
+        <label class="toggle-card">
+          <span class="toggle-left">
+            <svg class="icon" viewBox="0 0 24 24"><rect x="7" y="4" width="10" height="16" rx="2"/><path d="M2 8v8"/><path d="M22 8v8"/></svg>
+            <span>安卓震动提醒</span>
+          </span>
+          <input type="checkbox" id="optVibrate" checked />
+        </label>
+      </div>
+
+      <div id="lanBox" class="lan-banner"></div>
+    </section>
+
+    <!-- 4. Saved Tasks Card -->
+    <section class="card hide-in-compact">
+      <div class="card-header">
+        <span class="card-label">已保存的倒计时任务</span>
+        <div style="display:flex;align-items:center;gap:10px;">
+          <span id="taskCountLabel" style="font-size:11.5px;color:var(--on-surface-variant);">共 0 项</span>
+          <button id="btnClearTasks" type="button" style="padding:4px 10px;font-size:11.5px;">清空</button>
+        </div>
+      </div>
+      <div id="taskList" class="task-list"></div>
+    </section>
+  </main>
+
+  <footer class="hide-in-compact">
+    CHRONO 精密授时终端 · 合规辅助工具（仅提供多源网络对时与声光/语音倒计时提醒，不自动操作第三方购票页面）
+  </footer>
+
+  <script>
+    (() => {
+      const STORAGE_KEY = "precision_sale_countdown_v1";
+
+      // Monotonic clock sync state
+      let anchorEpochMs = Date.now();
+      let anchorPerfMs = performance.now();
+      let lastDeviceOffsetMs = 0;
+      let lastRttMs = 0;
+      let syncSourceLabel = "本机时钟";
+      let selectedSource = "auto";
+      let customSources = [];
+      let syncHistory = [];
+      let displayPrecisionMs = 10; // 100 (0.1s) | 10 (0.01s) | 1 (0.001s)
+      let msHighlightColor = "#38bdf8";
+      let manualOffsetMs = 0;
+      let lastOffsetRenderPerf = 0;
+      let lastHiddenAtMs = 0;
+      let pipWindow = null;
+      let pipEls = null;
+
+      // App state
+      let tasks = [];
+      let activeTaskId = null;
+      let monitoring = false;
+      let monitorStartRemainMs = 60000;
+      let triggeredMarks = new Set();
+      let audioCtx = null;
+      let wakeLock = null;
+      let isCompact = false;
+      let androidKeepScreenOn = false;
+
+      // DOM refs
+      const elTopDot = document.getElementById("topDot");
+      const elSyncDot = document.getElementById("syncDot");
+      const elSyncBadge = document.getElementById("syncBadge");
+      const elNetClock = document.getElementById("netClock");
+      const elNetDate = document.getElementById("netDate");
+      const elMetricOffset = document.getElementById("metricOffset");
+      const elMetricRtt = document.getElementById("metricRtt");
+      const elMetricManual = document.getElementById("metricManual");
+      const elTargetBadge = document.getElementById("targetBadge");
+      const elActiveTaskName = document.getElementById("activeTaskName");
+      const elCountdownDigits = document.getElementById("countdownDigits");
+      const elProgressBar = document.getElementById("cdProgressBar");
+      const elStatusLine = document.getElementById("statusLine");
+      const elBtnStartPause = document.getElementById("btnStartPause");
+      const elBtnStopAlarm = document.getElementById("btnStopAlarm");
+      const elBtnWakeLock = document.getElementById("btnWakeLock");
+      const elBtnCompact = document.getElementById("btnCompact");
+      const elInputName = document.getElementById("inputName");
+      const elInputDateTime = document.getElementById("inputDateTime");
+      const elInputMs = document.getElementById("inputMs");
+      const elTaskList = document.getElementById("taskList");
+      const elTaskCountLabel = document.getElementById("taskCountLabel");
+      const elLanBox = document.getElementById("lanBox");
+      const elSelectSource = document.getElementById("selectSource");
+      const elPrecisionGroup = document.getElementById("precisionGroup");
+      const elInputCustomSource = document.getElementById("inputCustomSource");
+      const elMsColorGroup = document.getElementById("msColorGroup");
+      const elSyncHistorySummary = document.getElementById("syncHistorySummary");
+      const elSyncLogList = document.getElementById("syncLogList");
+      const elBtnPipFloat = document.getElementById("btnPipFloat");
+
+      const optBeep = document.getElementById("optBeep");
+      const optVoice = document.getElementById("optVoice");
+      const optFlash = document.getElementById("optFlash");
+      const optVibrate = document.getElementById("optVibrate");
+
+      function pad(n, len = 2) {
+        return String(Math.floor(Math.abs(n))).padStart(len, "0");
+      }
+
+      function calibratedNowMs() {
+        return anchorEpochMs + (performance.now() - anchorPerfMs) + manualOffsetMs;
+      }
+
+      function formatFrac(msVal) {
+        const clamped = Math.max(0, Math.min(999, Math.floor(msVal)));
+        if (displayPrecisionMs === 100) return String(Math.floor(clamped / 100));
+        if (displayPrecisionMs === 10) return pad(Math.floor(clamped / 10), 2);
+        return pad(clamped, 3);
+      }
+
+      function formatClockParts(epochMs) {
+        const d = new Date(epochMs);
+        const h = pad(d.getHours());
+        const m = pad(d.getMinutes());
+        const s = pad(d.getSeconds());
+        const ms = formatFrac(d.getMilliseconds());
+        const y = d.getFullYear();
+        const mo = pad(d.getMonth() + 1);
+        const day = pad(d.getDate());
+        const weekdays = ["周日", "周一", "周二", "周三", "周四", "周五", "周六"];
+        return { hms: `${h}:${m}:${s}`, ms, dateStr: `${y}-${mo}-${day} ${weekdays[d.getDay()]}` };
+      }
+
+      function toDatetimeLocalValue(epochMs) {
+        const d = new Date(epochMs);
+        return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
+      }
+
+      function formatTargetLabel(epochMs) {
+        const d = new Date(epochMs);
+        return `${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}.${pad(d.getMilliseconds(), 3)}`;
+      }
+
+      // ---- Audio & Alerts ----
+      function ensureAudio() {
+        if (!audioCtx) {
+          const Ctx = window.AudioContext || window.webkitAudioContext;
+          if (Ctx) audioCtx = new Ctx();
+        }
+        if (audioCtx && audioCtx.state === "suspended") {
+          audioCtx.resume().catch(() => {});
+        }
+        return audioCtx;
+      }
+
+      function playBeep(freq = 880, durationMs = 120, volume = 0.28, type = "sine") {
+        if (!optBeep.checked) return;
+        const ctx = ensureAudio();
+        if (!ctx) return;
+        const now = ctx.currentTime;
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, now);
+        gain.gain.setValueAtTime(0.001, now);
+        gain.gain.exponentialRampToValueAtTime(volume, now + 0.01);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + durationMs / 1000);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(now);
+        osc.stop(now + durationMs / 1000 + 0.02);
+      }
+
+      function speakText(text) {
+        if (!optVoice.checked) return;
+        if (window.AndroidNTP && typeof window.AndroidNTP.speak === "function") {
+          try {
+            window.AndroidNTP.speak(text);
+            return;
+          } catch (_) {}
+        }
+        if (window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.chronoIOS) {
+          try {
+            window.webkit.messageHandlers.chronoIOS.postMessage({ action: "speak", text });
+            return;
+          } catch (_) {}
+        }
+        if (!("speechSynthesis" in window)) return;
+        try {
+          window.speechSynthesis.cancel();
+          const u = new SpeechSynthesisUtterance(text);
+          u.lang = "zh-CN";
+          u.rate = 1.18;
+          u.volume = 1.0;
+          window.speechSynthesis.speak(u);
+        } catch (_) {}
+      }
+
+      function vibratePattern(pattern) {
+        if (!optVibrate.checked) return;
+        if (window.AndroidNTP && typeof window.AndroidNTP.vibrate === "function") {
+          try {
+            window.AndroidNTP.vibrate(Array.isArray(pattern) ? pattern.join(",") : String(pattern));
+            return;
+          } catch (_) {}
+        }
+        if (window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.chronoIOS) {
+          try {
+            window.webkit.messageHandlers.chronoIOS.postMessage({ action: "vibrate" });
+            return;
+          } catch (_) {}
+        }
+        if (!("vibrate" in navigator)) return;
+        try {
+          navigator.vibrate(pattern);
+        } catch (_) {}
+      }
+
+      function triggerFlash(cls, durationMs = 350) {
+        if (!optFlash.checked) return;
+        document.body.classList.remove("flash-warn", "flash-danger", "flash-go");
+        document.body.classList.add(cls);
+        setTimeout(() => document.body.classList.remove(cls), durationMs);
+      }
+
+      // ---- Wake Lock ----
+      async function toggleWakeLock(forceState = null) {
+        if (window.AndroidNTP && typeof window.AndroidNTP.setKeepScreenOn === "function") {
+          const wantOn = forceState !== null ? forceState : !androidKeepScreenOn;
+          androidKeepScreenOn = Boolean(wantOn);
+          window.AndroidNTP.setKeepScreenOn(androidKeepScreenOn);
+          elBtnWakeLock.textContent = androidKeepScreenOn ? "防息屏: 开" : "防息屏: 关";
+          elBtnWakeLock.classList.toggle("btn-success", androidKeepScreenOn);
+          return;
+        }
+        if (window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.chronoIOS) {
+          const wantOn = forceState !== null ? forceState : !androidKeepScreenOn;
+          androidKeepScreenOn = Boolean(wantOn);
+          window.webkit.messageHandlers.chronoIOS.postMessage({ action: "keepScreenOn", enabled: androidKeepScreenOn });
+          elBtnWakeLock.textContent = androidKeepScreenOn ? "防息屏: 开" : "防息屏: 关";
+          elBtnWakeLock.classList.toggle("btn-success", androidKeepScreenOn);
+          return;
+        }
+        const wantOn = forceState !== null ? forceState : !wakeLock;
+        if (!("wakeLock" in navigator)) {
+          elBtnWakeLock.textContent = "防息屏: 不支持";
+          return;
+        }
+        if (wantOn) {
+          try {
+            wakeLock = await navigator.wakeLock.request("screen");
+            elBtnWakeLock.textContent = "防息屏: 开";
+            elBtnWakeLock.classList.add("btn-success");
+            wakeLock.addEventListener("release", () => {
+              wakeLock = null;
+              elBtnWakeLock.textContent = "防息屏: 关";
+              elBtnWakeLock.classList.remove("btn-success");
+            });
+          } catch (_) {
+            elBtnWakeLock.textContent = "防息屏: 需HTTPS/本地";
+          }
+        } else if (wakeLock) {
+          try { await wakeLock.release(); } catch (_) {}
+          wakeLock = null;
+          elBtnWakeLock.textContent = "防息屏: 关";
+          elBtnWakeLock.classList.remove("btn-success");
+        }
+      }
+
+      document.addEventListener("visibilitychange", () => {
+        if (document.visibilityState === "hidden") {
+          lastHiddenAtMs = Date.now();
+        } else if (document.visibilityState === "visible") {
+          if (monitoring && !wakeLock && "wakeLock" in navigator) {
+            toggleWakeLock(true);
+          }
+          if (lastHiddenAtMs && Date.now() - lastHiddenAtMs > 15000) {
+            performSync();
+          }
+        }
+      });
+
+      window.addEventListener("online", () => {
+        performSync();
+      });
+
+      window.__setPipCompact = (active) => {
+        document.body.classList.toggle("pip-android-mode", Boolean(active));
+      };
+
+      // ---- Document Picture-in-Picture (True Always-on-Top Floating Window) ----
+      async function openAlwaysOnTopPip() {
+        // 1. Android APK Native PiP
+        if (window.AndroidNTP && typeof window.AndroidNTP.enterPip === "function") {
+          window.AndroidNTP.enterPip();
+          return;
+        }
+        // 2. Desktop Chrome/Edge Document Picture-in-Picture API
+        if ("documentPictureInPicture" in window) {
+          if (pipWindow && !pipWindow.closed) {
+            pipWindow.close();
+            return;
+          }
+          try {
+            pipWindow = await window.documentPictureInPicture.requestWindow({
+              width: 340,
+              height: 196,
+            });
+            pipWindow.document.title = "CHRONO 置顶倒计时";
+            pipWindow.document.body.style.cssText =
+              "margin:0;background:#0a0e17;color:#dfe2f0;font-family:'JetBrains Mono','Consolas',ui-monospace,monospace;display:flex;flex-direction:column;justify-content:space-between;height:100vh;padding:12px 14px;box-sizing:border-box;user-select:none;";
+            pipWindow.document.body.innerHTML = `
+              <div style="display:flex;justify-content:space-between;align-items:center;font-size:11px;color:#bdc8d1;">
+                <span id="pTitle" style="max-width:190px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-family:sans-serif;font-weight:600;"></span>
+                <span id="pOffset" style="color:#4ae176;">-- ms</span>
+              </div>
+              <div style="text-align:center;margin:4px 0;">
+                <div id="pCd" style="font-size:38px;font-weight:800;line-height:1.1;letter-spacing:-0.02em;font-variant-numeric:tabular-nums;">00:00:00<span style="color:${msHighlightColor}">.00</span></div>
+                <div id="pClock" style="font-size:14px;color:#94a3b8;margin-top:4px;font-variant-numeric:tabular-nums;">--:--:--.--</div>
+              </div>
+              <div style="display:flex;gap:8px;justify-content:center;">
+                <button id="pToggle" style="flex:1;background:#38bdf8;color:#00354a;border:none;border-radius:999px;padding:6px 10px;font-size:12px;font-weight:700;cursor:pointer;">开始监控</button>
+                <button id="pTest" style="background:#1b2029;color:#dfe2f0;border:1px solid #3e484f;border-radius:999px;padding:6px 10px;font-size:12px;cursor:pointer;">15s测试</button>
+              </div>
+            `;
+            pipEls = {
+              title: pipWindow.document.getElementById("pTitle"),
+              offset: pipWindow.document.getElementById("pOffset"),
+              cd: pipWindow.document.getElementById("pCd"),
+              clock: pipWindow.document.getElementById("pClock"),
+              toggle: pipWindow.document.getElementById("pToggle"),
+              test: pipWindow.document.getElementById("pTest"),
+            };
+            pipEls.toggle.addEventListener("click", () => {
+              if (monitoring) pauseMonitoring();
+              else startMonitoring();
+              updatePipControls();
+            });
+            pipEls.test.addEventListener("click", () => {
+              document.getElementById("btnQuickTest15").click();
+              updatePipControls();
+            });
+            updatePipControls();
+            pipWindow.addEventListener("pagehide", () => {
+              pipWindow = null;
+              pipEls = null;
+              elBtnPipFloat.querySelector("span").textContent = "置顶悬浮窗";
+            });
+            elBtnPipFloat.querySelector("span").textContent = "关闭浮窗";
+            return;
+          } catch (_) {}
+        }
+        // 3. Fallback to compact view
+        elBtnCompact.click();
+      }
+
+      function updatePipControls() {
+        if (!pipEls) return;
+        const t = getActiveTask();
+        pipEls.title.textContent = t ? t.name : "开售倒计时";
+        pipEls.toggle.textContent = monitoring ? "停止监控" : "开始监控";
+        pipEls.toggle.style.background = monitoring ? "#93000a" : "#38bdf8";
+        pipEls.toggle.style.color = monitoring ? "#ffdad6" : "#00354a";
+      }
+
+      // ---- High-Precision Multi-Source Network Time Sync ----
+      function parseSelectedSource() {
+        if (selectedSource.startsWith("custom:")) {
+          return { mode: "custom", custom: selectedSource.slice(7) };
+        }
+        return { mode: selectedSource || "auto", custom: "" };
+      }
+
+      async function syncViaAndroidNative(mode, custom) {
+        if (!window.AndroidNTP || typeof window.AndroidNTP.queryNtpJson !== "function") return null;
+        if (mode === "http") return null;
+        const t0 = performance.now();
+        const raw = window.AndroidNTP.queryNtpJson(mode, custom || "");
+        const t1 = performance.now();
+        if (!raw) return null;
+        const data = JSON.parse(raw);
+        if (typeof data.server_now_ms !== "number") return null;
+        return {
+          epochMs: data.server_now_ms,
+          perfMs: t1,
+          rttMs: Math.round(data.rtt_ms || (t1 - t0)),
+          label: `${data.label || "手机原生 NTP"}`,
+          isOnline: data.source !== "local",
+        };
+      }
+
+      async function syncViaLocalNtp(mode, custom) {
+        if (location.protocol === "file:") return null;
+        const t0 = performance.now();
+        let url = `/api/ntp?source=${encodeURIComponent(mode)}&t=${Date.now()}`;
+        if (custom) url += `&custom=${encodeURIComponent(custom)}`;
+        const resp = await fetch(url, { cache: "no-store" });
+        const t1 = performance.now();
+        if (!resp.ok) return null;
+        const data = await resp.json();
+        if (typeof data.server_now_ms !== "number") return null;
+        const httpRtt = t1 - t0;
+        const estimatedNow = data.server_now_ms + httpRtt / 2;
+        return {
+          epochMs: estimatedNow,
+          perfMs: t1,
+          rttMs: Math.round((data.rtt_ms || 0) + httpRtt),
+          label: `${data.label || "NTP"}`,
+          isOnline: data.source !== "local",
+        };
+      }
+
+      async function syncViaPublicApis() {
+        const sources = [
+          {
+            label: "HTTP (苏宁授时)",
+            fn: async () => {
+              const t0 = performance.now();
+              const res = await fetch(`https://quan.suning.com/getSysTime.do?_=${Date.now()}`, { cache: "no-store" });
+              const t1 = performance.now();
+              const data = await res.json();
+              const parsed = new Date(data.sysTime2.replace(" ", "T") + "+08:00").getTime() + 500;
+              if (Number.isNaN(parsed)) throw new Error("Invalid suning time");
+              return { epochMs: parsed + (t1 - t0) / 2, perfMs: t1, rttMs: Math.round(t1 - t0) };
+            },
+          },
+          {
+            label: "HTTP (TimeAPI)",
+            fn: async () => {
+              const t0 = performance.now();
+              const res = await fetch("https://timeapi.io/api/time/current/zone?timeZone=Asia/Shanghai", { cache: "no-store" });
+              const t1 = performance.now();
+              const data = await res.json();
+              const parsed = new Date(`${data.dateTime}+08:00`).getTime();
+              if (Number.isNaN(parsed)) throw new Error("Invalid timeapi");
+              return { epochMs: parsed + (t1 - t0) / 2, perfMs: t1, rttMs: Math.round(t1 - t0) };
+            },
+          },
+        ];
+        for (const src of sources) {
+          try {
+            const r = await Promise.race([
+              src.fn(),
+              new Promise((_, rej) => setTimeout(() => rej(new Error("timeout")), 3000)),
+            ]);
+            return { ...r, label: src.label, isOnline: true };
+          } catch (_) {}
+        }
+        return null;
+      }
+
+      function recordSyncHistory(label, offsetMs, rttMs, ok) {
+        const d = new Date();
+        const ts = `${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
+        syncHistory.unshift({ ts, label, offsetMs, rttMs, ok });
+        syncHistory = syncHistory.slice(0, 8);
+        elSyncHistorySummary.textContent = `对时历史记录（${syncHistory.length} 条）`;
+        elSyncLogList.innerHTML = syncHistory
+          .map((item) => {
+            const sign = item.offsetMs > 0 ? "+" : "";
+            const color = item.ok ? "var(--secondary)" : "var(--tertiary)";
+            return `<div class="sync-log-row"><span>${item.ts} · ${escapeHtml(item.label)}</span><span style="color:${color};">${sign}${item.offsetMs}ms / RTT ${item.rttMs}ms</span></div>`;
+          })
+          .join("");
+      }
+
+      async function performSync() {
+        const { mode, custom } = parseSelectedSource();
+        if (mode === "system") {
+          anchorEpochMs = Date.now();
+          anchorPerfMs = performance.now();
+          lastDeviceOffsetMs = 0;
+          lastRttMs = 0;
+          syncSourceLabel = "本机系统时钟";
+          elSyncDot.className = "brand-dot";
+          elTopDot.className = "brand-dot";
+          elSyncBadge.textContent = "系统时钟模式";
+          elSyncBadge.className = "status-pill";
+          recordSyncHistory("本机系统时钟", 0, 0, true);
+          updateMetricsUI();
+          return;
+        }
+
+        elSyncBadge.textContent = "对时中...";
+        elSyncBadge.className = "status-pill warn";
+
+        let result = null;
+        try { result = await syncViaAndroidNative(mode, custom); } catch (_) {}
+        if (!result) {
+          try { result = await syncViaLocalNtp(mode, custom); } catch (_) {}
+        }
+        if (!result && (mode === "auto" || mode === "http")) {
+          result = await syncViaPublicApis();
+        }
+
+        if (result && result.isOnline) {
+          const localAtSync = Date.now();
+          anchorEpochMs = result.epochMs;
+          anchorPerfMs = result.perfMs;
+          lastDeviceOffsetMs = Math.round(result.epochMs - localAtSync);
+          lastRttMs = result.rttMs;
+          syncSourceLabel = result.label;
+
+          elSyncDot.className = "brand-dot online animate-pulse-dot";
+          elTopDot.className = "brand-dot online";
+          elSyncBadge.textContent = `已同步 · ${syncSourceLabel}`;
+          elSyncBadge.className = "status-pill ok";
+          recordSyncHistory(syncSourceLabel, lastDeviceOffsetMs, lastRttMs, true);
+        } else {
+          anchorEpochMs = Date.now();
+          anchorPerfMs = performance.now();
+          lastDeviceOffsetMs = 0;
+          lastRttMs = 0;
+          syncSourceLabel = "本机时钟（离线）";
+          elSyncDot.className = "brand-dot offline";
+          elTopDot.className = "brand-dot offline";
+          elSyncBadge.textContent = "离线 · 使用本机时间";
+          elSyncBadge.className = "status-pill warn";
+          recordSyncHistory(result?.label || "对时失败", 0, 0, false);
+        }
+        updateMetricsUI();
+      }
+
+      async function fetchLanInfo() {
+        if (location.protocol === "file:") return;
+        try {
+          const res = await fetch("/api/info", { cache: "no-store" });
+          if (!res.ok) return;
+          const info = await res.json();
+          if (info.lan_urls && info.lan_urls.length > 0) {
+            elLanBox.style.display = "flex";
+            elLanBox.innerHTML =
+              `<div class="lan-banner-left"><span class="brand-dot online" style="width:7px;height:7px;"></span><span>局域网安卓/手机端同步访问地址 (Wi-Fi):</span></div>` +
+              `<div class="lan-urls">${info.lan_urls.slice(0, 2).map((u) => `<code>${u}</code>`).join("")}</div>`;
+          }
+        } catch (_) {}
+      }
+
+      function updateMetricsUI() {
+        const sign = lastDeviceOffsetMs > 0 ? "+" : "";
+        elMetricOffset.textContent = `${sign}${lastDeviceOffsetMs} ms`;
+        elMetricRtt.textContent = `${lastRttMs} ms`;
+        const mSign = manualOffsetMs > 0 ? "+" : "";
+        elMetricManual.textContent = `${mSign}${manualOffsetMs} ms`;
+      }
+
+      // ---- Persistence ----
+      function loadState() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            tasks = Array.isArray(parsed.tasks) ? parsed.tasks : [];
+            activeTaskId = parsed.activeTaskId || (tasks[0]?.id ?? null);
+            manualOffsetMs = Number(parsed.manualOffsetMs) || 0;
+            if (parsed.selectedSource) selectedSource = parsed.selectedSource;
+            if (Array.isArray(parsed.customSources)) customSources = parsed.customSources;
+            if (parsed.msHighlightColor) msHighlightColor = parsed.msHighlightColor;
+            if ([1, 10, 100].includes(Number(parsed.displayPrecisionMs))) {
+              displayPrecisionMs = Number(parsed.displayPrecisionMs);
+            }
+            if (parsed.opts) {
+              optBeep.checked = parsed.opts.beep !== false;
+              optVoice.checked = parsed.opts.voice !== false;
+              optFlash.checked = parsed.opts.flash !== false;
+              optVibrate.checked = parsed.opts.vibrate !== false;
+            }
+          }
+        } catch (_) {}
+
+        if (tasks.length === 0) {
+          const defTask = {
+            id: "t_" + Date.now(),
+            name: "下一个整点开售提醒",
+            targetMs: getNextHourEpoch(),
+          };
+          tasks = [defTask];
+          activeTaskId = defTask.id;
+        }
+        syncFormFromActiveTask();
+        renderTaskList();
+        renderCustomSourceOptions();
+        elSelectSource.value = selectedSource;
+        applyMsHighlightColor();
+        updatePrecisionButtons();
+        updateMetricsUI();
+      }
+
+      function renderCustomSourceOptions() {
+        elSelectSource.querySelectorAll("option[data-custom='1']").forEach((o) => o.remove());
+        customSources.forEach((src) => {
+          const opt = document.createElement("option");
+          opt.value = "custom:" + src;
+          opt.dataset.custom = "1";
+          opt.textContent = `自定义 · ${src}`;
+          elSelectSource.appendChild(opt);
+        });
+      }
+
+      function applyMsHighlightColor() {
+        document.documentElement.style.setProperty("--ms-accent", msHighlightColor);
+        elMsColorGroup.querySelectorAll(".color-dot").forEach((d) => {
+          d.classList.toggle("active", d.dataset.color === msHighlightColor);
+        });
+      }
+
+      function saveState() {
+        try {
+          localStorage.setItem(
+            STORAGE_KEY,
+            JSON.stringify({
+              tasks,
+              activeTaskId,
+              manualOffsetMs,
+              selectedSource,
+              customSources,
+              msHighlightColor,
+              displayPrecisionMs,
+              opts: {
+                beep: optBeep.checked,
+                voice: optVoice.checked,
+                flash: optFlash.checked,
+                vibrate: optVibrate.checked,
+              },
+            })
+          );
+        } catch (_) {}
+      }
+
+      function updatePrecisionButtons() {
+        elPrecisionGroup.querySelectorAll("button").forEach((b) => {
+          b.classList.toggle("active", Number(b.dataset.prec) === displayPrecisionMs);
+        });
+      }
+
+      function getActiveTask() {
+        return tasks.find((t) => t.id === activeTaskId) || null;
+      }
+
+      function syncFormFromActiveTask() {
+        const t = getActiveTask();
+        if (!t) return;
+        elInputName.value = t.name;
+        elInputDateTime.value = toDatetimeLocalValue(t.targetMs);
+        elInputMs.value = new Date(t.targetMs).getMilliseconds();
+        elActiveTaskName.textContent = t.name;
+        elTargetBadge.textContent = formatTargetLabel(t.targetMs);
+        monitorStartRemainMs = Math.max(15000, t.targetMs - calibratedNowMs());
+      }
+
+      function escapeHtml(str) {
+        return String(str).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+      }
+
+      function renderTaskList() {
+        elTaskCountLabel.textContent = `共 ${tasks.length} 项`;
+        elTaskList.innerHTML = "";
+        if (tasks.length === 0) {
+          elTaskList.innerHTML = `<div style="color:var(--on-surface-variant);font-size:13px;padding:8px 0;">暂无已保存的倒计时任务</div>`;
+          return;
+        }
+        tasks.forEach((t) => {
+          const isAct = t.id === activeTaskId;
+          const row = document.createElement("div");
+          row.className = "task-row" + (isAct ? " active" : "");
+          row.innerHTML = `
+            <div class="task-info">
+              <span class="task-dot"></span>
+              <div>
+                <div class="task-name-wrap">
+                  <span class="task-name">${escapeHtml(t.name)}</span>
+                  ${isAct ? `<span class="active-tag">当前监控</span>` : ""}
+                </div>
+                <div class="task-time tabular-nums">${formatTargetLabel(t.targetMs)}</div>
+              </div>
+            </div>
+            <div class="task-actions">
+              <button type="button" data-select="${t.id}" ${isAct ? 'style="color:var(--primary);"' : ""}>${isAct ? "已选择" : "选择"}</button>
+              <button type="button" class="btn-del" data-del="${t.id}">删除</button>
+            </div>
+          `;
+          elTaskList.appendChild(row);
+        });
+      }
+
+      function getNextHourEpoch() {
+        const d = new Date(calibratedNowMs());
+        d.setMinutes(0, 0, 0);
+        d.setHours(d.getHours() + 1);
+        return d.getTime();
+      }
+
+      function setQuickTime(hours, minutes = 0, addDays = 0) {
+        const d = new Date(calibratedNowMs());
+        d.setDate(d.getDate() + addDays);
+        d.setHours(hours, minutes, 0, 0);
+        elInputDateTime.value = toDatetimeLocalValue(d.getTime());
+        elInputMs.value = 0;
+      }
+
+      function startMonitoring() {
+        ensureAudio();
+        const t = getActiveTask();
+        if (!t) return;
+        monitoring = true;
+        monitorStartRemainMs = Math.max(15000, t.targetMs - calibratedNowMs());
+        triggeredMarks = new Set();
+        elBtnStartPause.className = "btn-danger btn-lg";
+        elBtnStartPause.innerHTML = `<span>⏸ 停止监控提醒</span>`;
+        elBtnStopAlarm.style.display = "none";
+        elStatusLine.textContent = "监控已激活 · 将在 5分 / 60秒 / 30秒 / 10秒 / 5-4-3-2-1 / 0秒 触发声光提醒";
+        toggleWakeLock(true);
+        if (window.AndroidNTP && typeof window.AndroidNTP.setMonitoringState === "function") {
+          window.AndroidNTP.setMonitoringState(true);
+        }
+        updatePipControls();
+      }
+
+      function pauseMonitoring() {
+        monitoring = false;
+        elBtnStartPause.className = "btn-primary btn-lg glow-cyan";
+        elBtnStartPause.innerHTML = `<svg class="icon" viewBox="0 0 24 24"><polygon points="6 3 20 12 6 21 6 3"/></svg><span>开始监控提醒</span>`;
+        elStatusLine.textContent = "已暂停监控提醒";
+        if (window.AndroidNTP && typeof window.AndroidNTP.setMonitoringState === "function") {
+          window.AndroidNTP.setMonitoringState(false);
+        }
+        updatePipControls();
+      }
+
+      function checkAlerts(remainMs) {
+        if (!monitoring) return;
+        const milestones = [
+          { key: "m300", sec: 300, voice: "距离开售还有5分钟，请做好准备", beep: [660, 140] },
+          { key: "m60", sec: 60, voice: "距离开售还有1分钟", beep: [740, 160], vib: [120] },
+          { key: "m30", sec: 30, voice: "还有30秒开售", beep: [780, 160], vib: [120, 80, 120] },
+          { key: "m10", sec: 10, voice: "还有10秒", beep: [880, 180], flash: "flash-warn", vib: [180] },
+          { key: "m5", sec: 5, voice: "5", beep: [920, 110], flash: "flash-warn", vib: [90] },
+          { key: "m4", sec: 4, voice: "4", beep: [960, 110], flash: "flash-warn", vib: [90] },
+          { key: "m3", sec: 3, voice: "3", beep: [1040, 130], flash: "flash-danger", vib: [120] },
+          { key: "m2", sec: 2, voice: "2", beep: [1120, 130], flash: "flash-danger", vib: [120] },
+          { key: "m1", sec: 1, voice: "1", beep: [1240, 150], flash: "flash-danger", vib: [150] },
+        ];
+
+        for (const m of milestones) {
+          const low = (m.sec - 0.15) * 1000;
+          const high = (m.sec + 0.05) * 1000;
+          if (!triggeredMarks.has(m.key) && remainMs <= high && remainMs >= low) {
+            triggeredMarks.add(m.key);
+            if (m.beep) playBeep(m.beep[0], m.beep[1], 0.3);
+            if (m.voice) speakText(m.voice);
+            if (m.flash) triggerFlash(m.flash, 320);
+            if (m.vib) vibratePattern(m.vib);
+            elStatusLine.textContent = `提醒触发：${m.voice}`;
+          }
+        }
+
+        if (!triggeredMarks.has("GO") && remainMs <= 15 && remainMs > -2000) {
+          triggeredMarks.add("GO");
+          playBeep(1568, 420, 0.42, "triangle");
+          setTimeout(() => playBeep(2093, 320, 0.35, "triangle"), 180);
+          speakText("开始");
+          triggerFlash("flash-go", 1200);
+          vibratePattern([260, 80, 260, 80, 400]);
+          elStatusLine.textContent = "🎉 时间到！已到设定开售时刻！";
+          elBtnStopAlarm.style.display = "inline-flex";
+        }
+      }
+
+      // ---- 60fps Monotonic Render Loop ----
+      function tick() {
+        const perfNow = performance.now();
+        const baseNetNow = anchorEpochMs + (perfNow - anchorPerfMs);
+        const now = baseNetNow + manualOffsetMs;
+        const parts = formatClockParts(now);
+        elNetClock.innerHTML = `${parts.hms}<span class="ms">.${parts.ms}</span>`;
+        elNetDate.textContent = parts.dateStr;
+
+        if (perfNow - lastOffsetRenderPerf >= 120) {
+          lastOffsetRenderPerf = perfNow;
+          const liveOffset = Math.round(baseNetNow - Date.now());
+          const sign = liveOffset > 0 ? "+" : "";
+          elMetricOffset.textContent = `${sign}${liveOffset} ms`;
+          if (pipEls) {
+            pipEls.offset.textContent = `偏差 ${sign}${liveOffset}ms`;
+          }
+        }
+
+        if (pipEls) {
+          pipEls.clock.textContent = `${parts.hms}.${parts.ms}`;
+        }
+
+        const task = getActiveTask();
+        if (task) {
+          const remain = task.targetMs - now;
+          checkAlerts(remain);
+
+          if (remain > 0) {
+            const totalSec = Math.floor(remain / 1000);
+            const h = Math.floor(totalSec / 3600);
+            const m = Math.floor((totalSec % 3600) / 60);
+            const s = totalSec % 60;
+            const frac = formatFrac(remain % 1000);
+            elCountdownDigits.innerHTML = `${pad(h)}:${pad(m)}:${pad(s)}<span class="ms">.${frac}</span>`;
+            if (pipEls) {
+              const cdColor = remain <= 3000 ? "#f87171" : remain <= 10000 ? "#ffc176" : msHighlightColor;
+              pipEls.cd.innerHTML = `${pad(h)}:${pad(m)}:${pad(s)}<span style="color:${cdColor}">.${frac}</span>`;
+            }
+
+            elCountdownDigits.classList.remove("state-soon", "state-urgent", "state-go");
+            elProgressBar.classList.remove("warn", "urgent", "go");
+
+            const pct = Math.max(4, Math.min(100, (1 - remain / monitorStartRemainMs) * 100));
+            elProgressBar.style.width = `${pct.toFixed(1)}%`;
+
+            if (remain <= 3000) {
+              elCountdownDigits.classList.add("state-urgent");
+              elProgressBar.classList.add("urgent");
+            } else if (remain <= 10000) {
+              elCountdownDigits.classList.add("state-soon");
+              elProgressBar.classList.add("warn");
+            }
+          } else {
+            const passed = Math.abs(remain);
+            const totalSec = Math.floor(passed / 1000);
+            const m = Math.floor(totalSec / 60);
+            const s = totalSec % 60;
+            const frac = formatFrac(passed % 1000);
+            elCountdownDigits.innerHTML = `+${pad(m)}:${pad(s)}<span class="ms">.${frac}</span>`;
+            if (pipEls) {
+              pipEls.cd.innerHTML = `<span style="color:#4ae176">+${pad(m)}:${pad(s)}.${frac}</span>`;
+            }
+            elCountdownDigits.classList.remove("state-soon", "state-urgent");
+            elCountdownDigits.classList.add("state-go");
+            elProgressBar.style.width = "100%";
+            elProgressBar.classList.remove("warn", "urgent");
+            elProgressBar.classList.add("go");
+          }
+        }
+        requestAnimationFrame(tick);
+      }
+
+      // ---- Event Bindings ----
+      document.getElementById("btnSyncNow").addEventListener("click", performSync);
+      document.getElementById("btnTopSync").addEventListener("click", performSync);
+      elBtnPipFloat.addEventListener("click", openAlwaysOnTopPip);
+
+      document.getElementById("btnAddCustomSource").addEventListener("click", () => {
+        const val = elInputCustomSource.value.trim();
+        if (!val) return;
+        if (!customSources.includes(val)) {
+          customSources.unshift(val);
+          customSources = customSources.slice(0, 8);
+          renderCustomSourceOptions();
+        }
+        selectedSource = "custom:" + val;
+        elSelectSource.value = selectedSource;
+        elInputCustomSource.value = "";
+        saveState();
+        performSync();
+      });
+
+      elMsColorGroup.addEventListener("click", (e) => {
+        const dot = e.target.closest(".color-dot");
+        if (!dot) return;
+        msHighlightColor = dot.dataset.color;
+        applyMsHighlightColor();
+        saveState();
+      });
+
+      elSelectSource.addEventListener("change", () => {
+        selectedSource = elSelectSource.value;
+        saveState();
+        performSync();
+      });
+
+      elPrecisionGroup.addEventListener("click", (e) => {
+        const btn = e.target.closest("button[data-prec]");
+        if (!btn) return;
+        displayPrecisionMs = Number(btn.dataset.prec);
+        updatePrecisionButtons();
+        saveState();
+      });
+
+      document.getElementById("btnUnlockAudio").addEventListener("click", () => {
+        ensureAudio();
+        playBeep(1046, 150, 0.3);
+        setTimeout(() => playBeep(1318, 180, 0.3), 160);
+        speakText("音频与提醒已就绪");
+        vibratePattern([100, 60, 100]);
+        triggerFlash("flash-go", 350);
+        elStatusLine.textContent = "✅ 声音、语音、闪屏与震动已测试解锁";
+      });
+
+      elBtnWakeLock.addEventListener("click", () => toggleWakeLock());
+
+      elBtnCompact.addEventListener("click", () => {
+        isCompact = !isCompact;
+        document.body.classList.toggle("compact-mode", isCompact);
+        elBtnCompact.querySelector("span").textContent = isCompact ? "还原完整视图" : "精简悬浮视图";
+      });
+
+      elBtnStartPause.addEventListener("click", () => {
+        if (monitoring) pauseMonitoring();
+        else startMonitoring();
+      });
+
+      elBtnStopAlarm.addEventListener("click", () => {
+        if ("speechSynthesis" in window) window.speechSynthesis.cancel();
+        if ("vibrate" in navigator) navigator.vibrate(0);
+        elBtnStopAlarm.style.display = "none";
+        pauseMonitoring();
+      });
+
+      document.getElementById("btnQuickTest15").addEventListener("click", () => {
+        const target = Math.ceil((calibratedNowMs() + 15000) / 1000) * 1000;
+        const testTask = { id: "test_" + Date.now(), name: "15秒开售模拟测试", targetMs: target };
+        tasks = [testTask, ...tasks.filter((x) => !x.id.startsWith("test_"))];
+        activeTaskId = testTask.id;
+        syncFormFromActiveTask();
+        renderTaskList();
+        saveState();
+        startMonitoring();
+      });
+
+      document.getElementById("btnApplyTask").addEventListener("click", () => {
+        const val = elInputDateTime.value;
+        if (!val) {
+          alert("请先选择开售日期与时间");
+          return;
+        }
+        const baseMs = new Date(val).getTime();
+        const extraMs = Math.max(0, Math.min(999, Number(elInputMs.value) || 0));
+        const targetMs = baseMs + extraMs;
+        const name = elInputName.value.trim() || "开售提醒";
+        const newTask = { id: "t_" + Date.now(), name, targetMs };
+        tasks = [newTask, ...tasks].slice(0, 12);
+        activeTaskId = newTask.id;
+        syncFormFromActiveTask();
+        renderTaskList();
+        saveState();
+        startMonitoring();
+      });
+
+      document.getElementById("chipNextHour").addEventListener("click", () => {
+        elInputDateTime.value = toDatetimeLocalValue(getNextHourEpoch());
+        elInputMs.value = 0;
+      });
+      document.getElementById("chipToday12").addEventListener("click", () => setQuickTime(12, 0, 0));
+      document.getElementById("chipToday20").addEventListener("click", () => setQuickTime(20, 0, 0));
+      document.getElementById("chipTomorrow10").addEventListener("click", () => setQuickTime(10, 0, 1));
+
+      document.querySelectorAll(".nudge").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const delta = Number(btn.dataset.delta);
+          manualOffsetMs = delta === 0 ? 0 : manualOffsetMs + delta;
+          updateMetricsUI();
+          saveState();
+        });
+      });
+
+      [optBeep, optVoice, optFlash, optVibrate].forEach((el) => el.addEventListener("change", saveState));
+
+      elTaskList.addEventListener("click", (e) => {
+        const sel = e.target.closest("[data-select]");
+        const del = e.target.closest("[data-del]");
+        if (sel) {
+          activeTaskId = sel.dataset.select;
+          triggeredMarks = new Set();
+          syncFormFromActiveTask();
+          renderTaskList();
+          saveState();
+        } else if (del) {
+          const id = del.dataset.del;
+          tasks = tasks.filter((t) => t.id !== id);
+          if (activeTaskId === id) activeTaskId = tasks[0]?.id ?? null;
+          syncFormFromActiveTask();
+          renderTaskList();
+          saveState();
+        }
+      });
+
+      document.getElementById("btnClearTasks").addEventListener("click", () => {
+        tasks = [];
+        activeTaskId = null;
+        pauseMonitoring();
+        elActiveTaskName.textContent = "请先设置开售时间";
+        elTargetBadge.textContent = "未设置目标";
+        elCountdownDigits.innerHTML = `00:00:00<span class="ms">.${formatFrac(0)}</span>`;
+        elProgressBar.style.width = "0%";
+        renderTaskList();
+        saveState();
+      });
+
+      // ---- Init ----
+      loadState();
+      performSync();
+      fetchLanInfo();
+      setInterval(performSync, 60000);
+      requestAnimationFrame(tick);
+    })();
+  </script>
+</body>
+</html>

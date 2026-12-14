@@ -1,0 +1,10 @@
+{
+  "name": "开售高精度对时倒计时",
+  "short_name": "开售倒计时",
+  "description": "高精度网络对时与开售倒计时多级提醒工具（支持 Windows 与安卓）",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#0b1120",
+  "theme_color": "#0b1120",
+  "orientation": "portrait-primary"
+}

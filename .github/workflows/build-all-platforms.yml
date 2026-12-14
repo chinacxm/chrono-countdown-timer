@@ -1,0 +1,121 @@
+name: Build All Platforms (Win / macOS / Android / iOS)
+
+on:
+  push:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+jobs:
+  build-windows:
+    name: Build Windows (.exe)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Go
+        uses: actions/setup-go@v5
+        with:
+          go-version: '1.22'
+      - name: Compile Windows amd64 executable
+        run: |
+          mkdir -p dist
+          GOOS=windows GOARCH=amd64 go build -ldflags="-s -w" -o dist/CHRONO-windows-amd64.exe .
+      - name: Upload Windows EXE
+        uses: actions/upload-artifact@v4
+        with:
+          name: CHRONO-windows-amd64
+          path: dist/CHRONO-windows-amd64.exe
+
+  build-macos:
+    name: Build macOS (Apple Silicon & Intel)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Go
+        uses: actions/setup-go@v5
+        with:
+          go-version: '1.22'
+      - name: Compile macOS arm64 & amd64 binaries
+        run: |
+          mkdir -p dist
+          GOOS=darwin GOARCH=arm64 go build -ldflags="-s -w" -o dist/CHRONO-macos-arm64 .
+          GOOS=darwin GOARCH=amd64 go build -ldflags="-s -w" -o dist/CHRONO-macos-amd64 .
+          chmod +x dist/CHRONO-macos-arm64 dist/CHRONO-macos-amd64
+      - name: Upload macOS Binaries
+        uses: actions/upload-artifact@v4
+        with:
+          name: CHRONO-macos
+          path: |
+            dist/CHRONO-macos-arm64
+            dist/CHRONO-macos-amd64
+
+  build-android:
+    name: Build Android (.apk)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Sync index.html into Android assets
+        run: |
+          mkdir -p android/app/src/main/assets
+          cp index.html android/app/src/main/assets/index.html
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Set up Gradle 8.7
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.7'
+      - name: Build Debug APK (ready to install)
+        working-directory: android
+        run: gradle assembleDebug --no-daemon
+      - name: Package APK
+        run: |
+          mkdir -p dist
+          cp android/app/build/outputs/apk/debug/app-debug.apk dist/CHRONO-android.apk
+      - name: Upload Android APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: CHRONO-android-apk
+          path: dist/CHRONO-android.apk
+
+  build-ios:
+    name: Build iOS (.ipa unsigned)
+    runs-on: macos-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Sync index.html into iOS Resources
+        run: |
+          mkdir -p ios/Resources
+          cp index.html ios/Resources/index.html
+      - name: Install XcodeGen
+        run: brew install xcodegen
+      - name: Generate Xcode project
+        working-directory: ios
+        run: xcodegen generate
+      - name: Build unsigned iOS app
+        working-directory: ios
+        run: |
+          xcodebuild \
+            -project ChronoTimer.xcodeproj \
+            -scheme ChronoTimer \
+            -configuration Release \
+            -sdk iphoneos \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            build
+      - name: Package unsigned IPA
+        run: |
+          mkdir -p dist Payload
+          cp -R ios/build/Build/Products/Release-iphoneos/ChronoTimer.app Payload/
+          zip -qry dist/CHRONO-ios-unsigned.ipa Payload
+      - name: Upload iOS Unsigned IPA
+        uses: actions/upload-artifact@v4
+        with:
+          name: CHRONO-ios-ipa
+          path: dist/CHRONO-ios-unsigned.ipa
