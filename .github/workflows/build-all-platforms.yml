@@ -143,10 +143,11 @@ jobs:
           ls -la release-assets
           TAG="${GITHUB_REF#refs/tags/}"
           gh release create "$TAG" release-assets/* \
+            --repo "$GITHUB_REPOSITORY" \
             --title "CHRONO $TAG (Win / macOS / Android / iOS)" \
             --notes "高精度网络对时 · 开售倒计时提醒工具四端发布版：
           - **Windows**: \`CHRONO-windows-amd64.exe\`（单文件绿色免安装）
           - **macOS**: \`CHRONO-macos-arm64\` (M芯片) / \`CHRONO-macos-amd64\` (Intel)
           - **Android**: \`CHRONO-android.apk\`（支持原生 UDP NTP + 画中画置顶 + 语音震动）
           - **iOS**: \`CHRONO-ios-unsigned.ipa\`（支持 AltStore / SideStore / Sideloadly 侧载）" \
-            --latest || gh release upload "$TAG" release-assets/* --clobber
+            --latest || gh release upload "$TAG" release-assets/* --repo "$GITHUB_REPOSITORY" --clobber
